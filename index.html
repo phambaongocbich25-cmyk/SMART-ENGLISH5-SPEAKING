@@ -1,0 +1,106 @@
+let currentUnit = "unit1";
+let currentLesson = "lesson1";
+let questionIndex = 0;
+
+const chatWindow = document.getElementById('chatWindow');
+const unitSelect = document.getElementById('unitSelect');
+const lessonSelect = document.getElementById('lessonSelect');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const scoreText = document.getElementById('scoreText');
+
+// Init Unit Selector
+function init() {
+    for (let i = 1; i <= 20; i++) {
+        const opt = document.createElement('option');
+        opt.value = `unit${i}`;
+        opt.innerHTML = `Unit ${i}: ${textbookData[`unit${i}`].name}`;
+        unitSelect.appendChild(opt);
+    }
+    startLesson();
+}
+
+function startLesson() {
+    chatWindow.innerHTML = "";
+    questionIndex = 0;
+    askQuestion();
+}
+
+function askQuestion() {
+    const lessonQuestions = textbookData[currentUnit][currentLesson];
+    const item = lessonQuestions[questionIndex];
+    
+    addMessage("bot", item.q);
+}
+
+function addMessage(sender, text) {
+    const div = document.createElement('div');
+    div.className = `bubble ${sender}`;
+    div.innerText = text;
+    chatWindow.appendChild(div);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function ensureQuestion(text) {
+    if (!text.includes("?")) {
+        return text + " What about you?";
+    }
+    return text;
+}
+
+function checkAnswer(input) {
+    const lessonQuestions = textbookData[currentUnit][currentLesson];
+    const currentQData = lessonQuestions[questionIndex];
+    const cleanedInput = input.toLowerCase();
+
+    // Check keywords
+    const isCorrect = currentQData.a.some(keyword => cleanedInput.includes(keyword));
+
+    if (isCorrect) {
+        addMessage("bot", "Good! 10/10.");
+    } else {
+        // Simple grammar check logic
+        let correction = currentQData.model;
+        if(cleanedInput.includes("reading")) correction = "I read books."; // Example requirement
+        
+        addMessage("bot", `Try again. ${correction}`);
+    }
+
+    // Move to next question loop
+    questionIndex++;
+    if (questionIndex >= lessonQuestions.length) {
+        questionIndex = 0; // Loop the lesson
+    }
+    
+    setTimeout(askQuestion, 1000);
+}
+
+function handleInput() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    addMessage("user", text);
+    userInput.value = "";
+    
+    setTimeout(() => {
+        checkAnswer(text);
+    }, 500);
+}
+
+// Event Listeners
+unitSelect.addEventListener('change', (e) => {
+    currentUnit = e.target.value;
+    startLesson();
+});
+
+lessonSelect.addEventListener('change', (e) => {
+    currentLesson = e.target.value;
+    startLesson();
+});
+
+sendBtn.addEventListener('click', handleInput);
+userInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') handleInput();
+});
+
+init();
